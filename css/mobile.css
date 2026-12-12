@@ -1,1 +1,10 @@
-
+@media (max-width: 800px) {
+    #app { grid-template-columns: 150px 1fr; grid-template-rows: 48px 1fr 100px; }
+    #details { display: none; } /* Hide details on small screens for now */
+    #hierarchy { grid-column: 1; }
+    #viewport { grid-column: 2; }
+}
+@media (orientation: portrait) {
+    #app { display: none; }
+    body::after { content: "Please rotate your phone to landscape"; position: fixed; inset: 0; background: #000; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; z-index: 9999; }
+}
