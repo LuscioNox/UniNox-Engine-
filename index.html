@@ -1,1 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+    <meta name="theme-color" content="#0a0a0f">
+    <link rel="manifest" href="manifest.json">
+    <title>UniNox Engine</title>
+    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/editor.css">
+    <link rel="stylesheet" href="css/mobile.css">
+</head>
+<body>
 
+    <!-- Project Name Gate -->
+    <div id="nameGate" class="gate">
+        <div class="gate-box">
+            <h1>UniNox Engine</h1>
+            <p>Enter project name</p>
+            <input id="projectNameInput" placeholder="My Project" maxlength="40">
+            <button id="startProjectBtn">Create Project</button>
+        </div>
+    </div>
+
+    <!-- Editor App -->
+    <div id="app" hidden>
+        <header id="toolbar">
+            <span class="brand">UniNox</span>
+            <button id="btnPlay">▶ Play</button>
+            <button id="btnStop">■ Stop</button>
+            <button id="btnSave">💾 Save</button>
+            <span class="spacer"></span>
+            <button id="btnCommand">🔍 Search</button>
+        </header>
+
+        <aside id="hierarchy">
+            <h3>Hierarchy</h3>
+            <ul id="hierarchyList"></ul>
+        </aside>
+
+        <main id="viewport">
+            <canvas id="gameCanvas"></canvas>
+        </main>
+
+        <aside id="details">
+            <h3>Details</h3>
+            <div id="detailsBody">Select an object</div>
+        </aside>
+
+        <footer id="consoleBar">
+            <div id="consoleLog"></div>
+        </footer>
+    </div>
+
+    <!-- Scripts -->
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
+    <script type="module" src="js/main.js"></script>
+</body>
+</html>
