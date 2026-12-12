@@ -1,1 +1,4 @@
-
+#detailsBody .field { display: flex; flex-direction: column; margin-bottom: 8px; }
+#detailsBody .field label { font-size: .75rem; color: #9a9ab0; margin-bottom: 2px; }
+#detailsBody .field input { background: #0a0a14; border: 1px solid #2f2f4a; color: #fff; padding: 4px 6px; border-radius: 4px; font-size: .8rem; }
+#detailsBody .row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; }
