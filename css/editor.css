@@ -1,4 +1,36 @@
-#detailsBody .field { display: flex; flex-direction: column; margin-bottom: 8px; }
-#detailsBody .field label { font-size: .75rem; color: #9a9ab0; margin-bottom: 2px; }
-#detailsBody .field input { background: #0a0a14; border: 1px solid #2f2f4a; color: #fff; padding: 4px 6px; border-radius: 4px; font-size: .8rem; }
+/* ===== PROJECTS LIST ===== */
+.projects-list { list-style: none; max-height: 260px; overflow: auto; margin-top: 8px; }
+.projects-list li {
+    padding: 8px 10px; background: #1a1a2a; border: 1px solid #2a2a3e;
+    border-radius: 6px; margin-bottom: 6px; cursor: pointer;
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: .85rem;
+}
+.projects-list li:hover { background: #2a2a44; }
+.projects-list .proj-meta { font-size: .7rem; color: #888; }
+.projects-list .proj-del { background: #4a1a1a; color: #ffcccc; border: none; padding: 3px 8px; border-radius: 4px; cursor: pointer; font-size: .7rem; }
+
+/* ===== DETAILS PANEL FIELDS ===== */
+#detailsBody .field { display: flex; flex-direction: column; margin-bottom: 10px; }
+#detailsBody .field label { font-size: .72rem; color: #9a9ab0; margin-bottom: 3px; text-transform: uppercase; letter-spacing: .5px; }
+#detailsBody .field input[type="text"],
+#detailsBody .field input[type="number"],
+#detailsBody .field select,
+#detailsBody .field textarea {
+    background: #0a0a14; border: 1px solid #2f2f4a; color: #fff;
+    padding: 5px 7px; border-radius: 4px; font-size: .8rem; width: 100%;
+}
+#detailsBody .field textarea { resize: vertical; font-family: monospace; font-size: .75rem; }
 #detailsBody .row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; }
+#detailsBody .row input { min-width: 0; }
+#detailsBody .section-title {
+    color: #ff9a3c; font-size: .74rem; text-transform: uppercase;
+    margin: 12px 0 6px; letter-spacing: 1px; border-bottom: 1px solid #23233a; padding-bottom: 4px;
+}
+#detailsBody input[type="color"] { width: 44px; height: 28px; border: none; background: transparent; cursor: pointer; }
+#detailsBody .btn-small {
+    background: #1e1e30; color: #ddd; border: 1px solid #2f2f4a;
+    padding: 5px 10px; border-radius: 4px; cursor: pointer; font-size: .75rem; margin-top: 4px;
+}
+#detailsBody .btn-small:hover { background: #2a2a44; }
+#detailsBody .danger { background: #4a1a1a; border-color: #6a2a2a; color: #ffcccc; }
