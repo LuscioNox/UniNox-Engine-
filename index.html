@@ -5,16 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="theme-color" content="#0a0a0f">
     <title>UniNox Engine</title>
-    
-    <!-- PWA Manifest -->
     <link rel="manifest" href="manifest.json">
-    
-    <!-- CSS Files -->
     <link rel="stylesheet" href="css/main.css">
     <link rel="stylesheet" href="css/editor.css">
     <link rel="stylesheet" href="css/mobile.css">
-
-    <!-- Three.js Import Map (MUST be before module scripts) -->
     <script type="importmap">
     {
         "imports": {
@@ -26,54 +20,118 @@
 </head>
 <body>
 
-    <!-- 1. Project Name Gate -->
+    <!-- ========== PROJECT GATE ========== -->
     <div id="nameGate" class="gate">
         <div class="gate-box">
             <h1>UniNox Engine</h1>
             <p>Enter project name</p>
             <input id="projectNameInput" type="text" placeholder="Nox game" maxlength="40">
-            <button id="startProjectBtn" type="button">Create Project</button>
+            <div style="margin-top:10px; display:flex; gap:8px; justify-content:center;">
+                <button id="startProjectBtn" type="button">Create New</button>
+                <button id="loadLastBtn" type="button" class="secondary-btn">Load Last</button>
+            </div>
+            <button id="openProjectsBtn" type="button" class="secondary-btn" style="margin-top:8px;">📂 All Projects</button>
         </div>
     </div>
 
-    <!-- 2. Main Editor Application -->
+    <!-- ========== EDITOR ========== -->
     <div id="app" hidden>
-        
-        <!-- Top Toolbar -->
         <header id="toolbar">
             <span class="brand">UniNox</span>
             <button id="btnPlay" type="button">▶ Play</button>
             <button id="btnStop" type="button">■ Stop</button>
             <button id="btnSave" type="button">💾 Save</button>
+            <button id="btnDayNight" type="button">☀️ Day</button>
+            <button id="btnAdd" type="button" class="add-btn">➕ Add</button>
+            <button id="btnProjects" type="button">📂 Projects</button>
+            <button id="btnExport" type="button">⬇ Export</button>
+            <button id="btnImport" type="button">⬆ Import</button>
             <span class="spacer"></span>
-            <button id="btnCommand" type="button">🔍 Search</button>
+            <span id="fpsCounter" class="fps">60 FPS</span>
         </header>
 
-        <!-- Left Hierarchy Panel -->
-        <aside id="hierarchy">
-            <h3>Hierarchy</h3>
-            <ul id="hierarchyList"></ul>
+        <aside id="leftSidebar">
+            <div class="panel-section">
+                <div class="panel-header">
+                    <h3>📦 Inventory</h3>
+                    <input id="invSearch" placeholder="search..." class="mini-search"/>
+                </div>
+                <div id="inventoryTabs" class="inv-tabs">
+                    <button class="inv-tab active" data-cat="primitives">Primitives</button>
+                    <button class="inv-tab" data-cat="houses">Houses</button>
+                    <button class="inv-tab" data-cat="buildings">Buildings</button>
+                    <button class="inv-tab" data-cat="roads">Roads</button>
+                    <button class="inv-tab" data-cat="nature">Nature</button>
+                    <button class="inv-tab" data-cat="vehicles">Vehicles</button>
+                    <button class="inv-tab" data-cat="lights">Lights</button>
+                    <button class="inv-tab" data-cat="custom">Custom</button>
+                </div>
+                <ul id="inventoryList" class="inventory-list"></ul>
+            </div>
+            <div class="panel-section">
+                <div class="panel-header"><h3>🌳 Hierarchy</h3></div>
+                <ul id="hierarchyList" class="hierarchy-list"></ul>
+            </div>
         </aside>
 
-        <!-- Center 3D Viewport -->
         <main id="viewport">
             <canvas id="gameCanvas"></canvas>
+            <div id="viewportHint" class="viewport-hint">Drag = Orbit · Scroll = Zoom · Right-drag = Pan</div>
         </main>
 
-        <!-- Right Details Panel -->
         <aside id="details">
-            <h3>Details</h3>
+            <h3>📝 Details</h3>
             <div id="detailsBody">Select an object</div>
         </aside>
 
-        <!-- Bottom Console -->
         <footer id="consoleBar">
             <div id="consoleLog"></div>
         </footer>
 
+        <!-- ADD OBJECT MODAL -->
+        <div id="addModal" class="modal" hidden>
+            <div class="modal-box">
+                <h2>➕ Add New Object</h2>
+                <label>Object Name</label>
+                <input id="newObjName" type="text" placeholder="e.g. MyHouse_1" maxlength="40"/>
+                <label>Type / Preset</label>
+                <select id="newObjType">
+                    <option value="box">Box / Cube</option>
+                    <option value="sphere">Sphere</option>
+                    <option value="cylinder">Cylinder</option>
+                    <option value="plane">Plane (Land)</option>
+                    <option value="road">Road</option>
+                    <option value="mountain">Mountain</option>
+                    <option value="house">House</option>
+                    <option value="building">Building</option>
+                    <option value="tree">Tree</option>
+                    <option value="car">Car</option>
+                    <option value="light">Light</option>
+                </select>
+                <label>Custom JS Code (optional)</label>
+                <textarea id="newObjCode" rows="3" placeholder="// object.rotation.y += dt;"></textarea>
+                <div class="modal-actions">
+                    <button id="modalCreateBtn" class="primary-btn" type="button">Generate</button>
+                    <button id="modalCancelBtn" type="button">Cancel</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- PROJECTS MODAL -->
+        <div id="projectsModal" class="modal" hidden>
+            <div class="modal-box">
+                <h2>📂 Saved Projects</h2>
+                <ul id="projectsList" class="projects-list"></ul>
+                <div class="modal-actions">
+                    <button id="projectsCloseBtn" type="button">Close</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- IMPORT FILE INPUT (hidden) -->
+        <input id="importFileInput" type="file" accept=".json" style="display:none"/>
     </div>
 
-    <!-- Main Module Script -->
     <script type="module" src="js/main.js"></script>
 </body>
 </html>
