@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="theme-color" content="#0a0a0f">
-    <title>UniNox Engine</title>
+    <title>UniNox Engine 2.0</title>
     <link rel="manifest" href="manifest.json">
     <link rel="stylesheet" href="css/main.css">
     <link rel="stylesheet" href="css/editor.css">
@@ -26,38 +26,67 @@
             <h1>UniNox Engine</h1>
             <p>Enter project name</p>
             <input id="projectNameInput" type="text" placeholder="Nox game" maxlength="40">
-            <div style="margin-top:10px; display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+            <div class="gate-actions">
                 <button id="startProjectBtn" type="button">Create New</button>
                 <button id="loadLastBtn" type="button" class="secondary-btn">Load Last</button>
             </div>
-            <button id="openProjectsBtn" type="button" class="secondary-btn" style="margin-top:8px;">📂 All Projects</button>
+            <button id="openProjectsBtn" type="button" class="secondary-btn full-width">All Projects</button>
         </div>
     </div>
 
-    <!-- ========== EDITOR ========== -->
+    <!-- ========== MAIN EDITOR ========== -->
     <div id="app" hidden>
 
         <!-- TOP TOOLBAR -->
         <header id="toolbar">
             <span class="brand">UniNox</span>
-            <button id="btnPlay" type="button" title="Play">▶ Play</button>
-            <button id="btnStop" type="button" title="Stop">■ Stop</button>
-            <button id="btnSave" type="button" title="Save Project">💾 Save</button>
-            <button id="btnDayNight" type="button" title="Day/Night">☀️ Day</button>
-            <button id="btnAdd" type="button" class="add-btn" title="Add Object">➕ Add</button>
-            <button id="btnProjects" type="button" title="Projects">📂 Projects</button>
-            <button id="btnExport" type="button" title="Export JSON">⬇ Export</button>
-            <button id="btnImport" type="button" title="Import JSON">⬆ Import</button>
-            <button id="btnCommand" type="button" title="Search">🔍 Search</button>
+
+            <button id="btnPlay" type="button" title="Play">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                <span>Play</span>
+            </button>
+            <button id="btnStop" type="button" title="Stop">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><rect x="5" y="5" width="14" height="14"/></svg>
+                <span>Stop</span>
+            </button>
+            <button id="btnSave" type="button" title="Save">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                <span>Save</span>
+            </button>
+            <button id="btnDayNight" type="button" title="Day / Night">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+                <span>Day</span>
+            </button>
+            <button id="btnAdd" type="button" class="add-btn" title="Add New Object">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                <span>Add</span>
+            </button>
+            <button id="btnProjects" type="button" title="Projects">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                <span>Projects</span>
+            </button>
+            <button id="btnExport" type="button" title="Export JSON">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            </button>
+            <button id="btnImport" type="button" title="Import JSON">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            </button>
+            <button id="btnCommand" type="button" title="Search / Commands">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <span>Search</span>
+            </button>
+            <button id="btnGizmoMode" type="button" title="Gizmo: Move / Rotate / Scale" class="small-btn">Move</button>
+            <button id="btnSnap" type="button" title="Snap to Grid" class="small-btn active">Snap ON</button>
+
             <span class="spacer"></span>
             <span id="fpsCounter" class="fps">60 FPS</span>
         </header>
 
-        <!-- LEFT SIDEBAR -->
+        <!-- LEFT SIDEBAR: Inventory + Hierarchy -->
         <aside id="leftSidebar">
             <div class="panel-section">
                 <div class="panel-header">
-                    <h3>📦 Inventory</h3>
+                    <h3>Inventory</h3>
                     <input id="invSearch" placeholder="search..." class="mini-search"/>
                 </div>
                 <div id="inventoryTabs" class="inv-tabs">
@@ -74,21 +103,32 @@
             </div>
 
             <div class="panel-section">
-                <div class="panel-header"><h3>🌳 Hierarchy</h3></div>
+                <div class="panel-header"><h3>Hierarchy</h3></div>
                 <ul id="hierarchyList" class="hierarchy-list"></ul>
             </div>
         </aside>
 
-        <!-- CENTER VIEWPORT -->
+        <!-- CENTER 3D VIEWPORT -->
         <main id="viewport">
             <canvas id="gameCanvas"></canvas>
             <div id="viewportHint" class="viewport-hint">Drag = Orbit · Scroll = Zoom · Right-drag = Pan</div>
+
+            <!-- Blueprint floating buttons container -->
+            <div id="bpOverlay" class="bp-overlay"></div>
+
+            <!-- Mobile controls container (dpad + actions + top quick buttons) -->
+            <div id="mcRoot" class="mc-root"></div>
+
+            <!-- Hotbar container -->
+            <div id="mcHotbar" class="mc-hotbar"></div>
         </main>
 
-        <!-- RIGHT DETAILS -->
+        <!-- RIGHT DETAILS PANEL -->
         <aside id="details">
-            <h3>📝 Details</h3>
-            <div id="detailsBody">Select an object</div>
+            <div class="details-header">
+                <h3>Details</h3>
+            </div>
+            <div id="detailsBody" class="dp-body"></div>
         </aside>
 
         <!-- BOTTOM CONSOLE -->
@@ -99,7 +139,7 @@
         <!-- ADD OBJECT MODAL -->
         <div id="addModal" class="modal" hidden>
             <div class="modal-box">
-                <h2>➕ Add New Object</h2>
+                <div class="modal-title">Add New Object</div>
                 <label>Object Name</label>
                 <input id="newObjName" type="text" placeholder="e.g. MyHouse_1" maxlength="40"/>
                 <label>Type / Preset</label>
@@ -116,7 +156,7 @@
                     <option value="car">Car</option>
                     <option value="light">Light</option>
                 </select>
-                <label>Or Custom JS Code (optional)</label>
+                <label>Custom JS Code (optional)</label>
                 <textarea id="newObjCode" rows="3" placeholder="// object.rotation.y += dt;"></textarea>
                 <div class="modal-actions">
                     <button id="modalCreateBtn" class="primary-btn" type="button">Generate</button>
@@ -128,10 +168,31 @@
         <!-- PROJECTS MODAL -->
         <div id="projectsModal" class="modal" hidden>
             <div class="modal-box">
-                <h2>📂 Saved Projects</h2>
+                <div class="modal-title">Saved Projects</div>
                 <ul id="projectsList" class="projects-list"></ul>
                 <div class="modal-actions">
                     <button id="projectsCloseBtn" type="button">Close</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- SETTINGS MODAL -->
+        <div id="settingsModal" class="modal" hidden>
+            <div class="modal-box">
+                <div class="modal-title">Engine Settings</div>
+                <label>Quality</label>
+                <select id="setQuality">
+                    <option value="low">Low</option>
+                    <option value="medium">Medium</option>
+                    <option value="high">High</option>
+                    <option value="ultra">Ultra</option>
+                </select>
+                <label>Sound Volume</label>
+                <input id="setVolume" type="range" min="0" max="1" step="0.05" value="0.8"/>
+                <label class="check-row"><input id="setShadows" type="checkbox" checked/> Shadows</label>
+                <label class="check-row"><input id="setGrid" type="checkbox" checked/> Show Grid</label>
+                <div class="modal-actions">
+                    <button id="settingsCloseBtn" type="button">Close</button>
                 </div>
             </div>
         </div>
@@ -142,10 +203,11 @@
             <ul id="commandSuggestions"></ul>
         </div>
 
-        <!-- IMPORT FILE INPUT (hidden) -->
+        <!-- IMPORT FILE INPUT -->
         <input id="importFileInput" type="file" accept=".json" style="display:none"/>
     </div>
 
+    <!-- MAIN MODULE SCRIPT -->
     <script type="module" src="js/main.js"></script>
 </body>
 </html>
