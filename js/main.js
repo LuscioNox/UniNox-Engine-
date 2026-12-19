@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { SaveSystem } from './systems/SaveSystem.js';
+import { AssetManager } from './systems/AssetManager.js';
 
 // ============================================================
 // GLOBAL STATE
@@ -17,8 +18,11 @@ const state = {
     fps: 60
 };
 
-let renderer, scene, camera, orbit, clock;
+let renderer, scene, camera, orbit, playCamera;
 let sunLight, hemiLight, moonLight;
+let clock;
+let keys = {};
+let yaw = 0, pitch = 0;
 
 // ============================================================
 // GATE
@@ -75,6 +79,9 @@ async function initEngine(savedProject) {
     camera = new THREE.PerspectiveCamera(60, 1, 0.1, 2000);
     camera.position.set(12, 10, 16);
 
+    playCamera = new THREE.PerspectiveCamera(70, 1, 0.1, 2000);
+    playCamera.position.set(0, 2, 8);
+
     orbit = new OrbitControls(camera, canvas);
     orbit.enableDamping = true;
     orbit.dampingFactor = 0.08;
@@ -113,8 +120,18 @@ async function initEngine(savedProject) {
     scene.add(grid);
 
     clock = new THREE.Clock();
+
     resize();
     window.addEventListener('resize', resize);
+    window.addEventListener('keydown', e => keys[e.code] = true);
+    window.addEventListener('keyup', e => keys[e.code] = false);
+    window.addEventListener('mousemove', e => {
+        if (state.isPlaying && e.buttons === 1) {
+            yaw -= e.movementX * 0.002;
+            pitch -= e.movementY * 0.002;
+            pitch = Math.max(-1.4, Math.min(1.4, pitch));
+        }
+    });
 
     bindToolbar();
     bindInventory();
@@ -141,6 +158,10 @@ function resize() {
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
+    if (playCamera) {
+        playCamera.aspect = w / h;
+        playCamera.updateProjectionMatrix();
+    }
 }
 
 // ============================================================
@@ -153,7 +174,16 @@ function registerObject(name, threeObj, type, addToScene = true) {
     threeObj.userData.editorType = type;
     if (addToScene && !threeObj.parent) scene.add(threeObj);
 
-    const obj = { id, name, three: threeObj, type, script: '' };
+    const obj = {
+        id, name, three: threeObj, type,
+        script: '',
+        mixer: null,
+        actions: [],
+        currentAction: null,
+        animSpeed: 1,
+        animLoop: true,
+        sound: null
+    };
     state.objects.push(obj);
     return id;
 }
@@ -176,7 +206,7 @@ function typeIcon(t) {
     const icons = {
         land: '🟩', box: '🧊', sphere: '⚪', cylinder: '🛢️', plane: '⬜',
         road: '🛣️', mountain: '⛰️', house: '🏠', building: '🏢',
-        tree: '🌳', car: '🚗', light: '💡', custom: '✨'
+        tree: '🌳', car: '🚗', light: '💡', custom: '✨', glb: '🎭'
     };
     return icons[t] || '📦';
 }
@@ -192,7 +222,10 @@ function selectObject(id) {
     if (!o) { body.innerHTML = 'Select an object'; return; }
 
     const t = o.three;
-    const colorHex = t.material?.color ? '#' + t.material.color.getHexString() : '#ffffff';
+    let colorHex = '#ffffff';
+    if (t.material && t.material.color) {
+        colorHex = '#' + t.material.color.getHexString();
+    }
 
     body.innerHTML = `
         <div class="field"><label>Name</label>
@@ -221,6 +254,20 @@ function selectObject(id) {
         <div class="section-title">Material</div>
         <div class="field"><label>Color</label>
             <input id="dColor" type="color" value="${colorHex}"/></div>
+        <button id="dTexBtn" class="btn-small">🖼 Upload Texture</button>
+        <input id="dTexFile" type="file" accept="image/*" style="display:none"/>
+
+        <div class="section-title">Model (GLB / GLTF)</div>
+        <button id="dGlbBtn" class="btn-small">📦 Upload GLB Model</button>
+        <input id="dGlbFile" type="file" accept=".glb,.gltf" style="display:none"/>
+
+        <div class="section-title">Animation</div>
+        <div id="dAnimSection">${o.mixer ? renderAnimControls(o) : '<small style="color:#888">No animations loaded</small>'}</div>
+
+        <div class="section-title">Sound</div>
+        <button id="dSoundBtn" class="btn-small">🔊 Upload Sound</button>
+        <input id="dSoundFile" type="file" accept="audio/*" style="display:none"/>
+        <button id="dSoundPlay" class="btn-small">▶ Play Sound</button>
 
         <div class="section-title">Script (JS)</div>
         <div class="field">
@@ -231,8 +278,8 @@ function selectObject(id) {
     `;
 
     document.getElementById('dName').oninput = e => { o.name = e.target.value; refreshHierarchy(); };
-    ['P','R','S'].forEach(prefix => {
-        ['x','y','z'].forEach(ax => {
+    ['P', 'R', 'S'].forEach(prefix => {
+        ['x', 'y', 'z'].forEach(ax => {
             const el = document.getElementById('d' + prefix + ax);
             if (!el) return;
             el.oninput = e => {
@@ -243,11 +290,104 @@ function selectObject(id) {
             };
         });
     });
+
     document.getElementById('dColor').oninput = e => {
         if (t.material && t.material.color) t.material.color.set(e.target.value);
     };
+
+    const texFile = document.getElementById('dTexFile');
+    document.getElementById('dTexBtn').onclick = () => texFile.click();
+    texFile.onchange = async e => {
+        const f = e.target.files[0]; if (!f) return;
+        try {
+            const tex = await AssetManager.loadTextureFile(f);
+            if (t.material) {
+                t.material.map = tex; t.material.needsUpdate = true;
+                log('🖼 Texture applied to ' + o.name);
+            } else if (t.children) {
+                t.traverse(c => { if (c.isMesh && c.material) { c.material.map = tex; c.material.needsUpdate = true; } });
+            }
+        } catch (err) { log('! Texture failed: ' + err.message); }
+    };
+
+    const glbFile = document.getElementById('dGlbFile');
+    document.getElementById('dGlbBtn').onclick = () => glbFile.click();
+    glbFile.onchange = async e => {
+        const f = e.target.files[0]; if (!f) return;
+        try {
+            const gltf = await AssetManager.loadGLBFile(f);
+            t.add(gltf.scene);
+            gltf.scene.position.set(0, 0, 0);
+            if (gltf.animations && gltf.animations.length > 0) {
+                o.mixer = new THREE.AnimationMixer(gltf.scene);
+                o.actions = gltf.animations.map(clip => {
+                    const action = o.mixer.clipAction(clip);
+                    action.loop = THREE.LoopRepeat;
+                    return action;
+                });
+                if (o.actions.length > 0) {
+                    o.actions[0].play();
+                    o.currentAction = o.actions[0];
+                }
+            }
+            log('📦 GLB loaded: ' + f.name);
+            selectObject(o.id);
+        } catch (err) { log('! GLB failed: ' + err.message); }
+    };
+
+    const animSelect = document.getElementById('dAnimClip');
+    if (animSelect) {
+        animSelect.onchange = e => {
+            const idx = parseInt(e.target.value);
+            if (o.actions[idx]) {
+                if (o.currentAction) o.currentAction.stop();
+                o.currentAction = o.actions[idx];
+                o.currentAction.play();
+            }
+        };
+    }
+    const animLoop = document.getElementById('dAnimLoop');
+    if (animLoop) {
+        animLoop.onchange = e => {
+            o.animLoop = e.target.checked;
+            if (o.currentAction) o.currentAction.loop = o.animLoop ? THREE.LoopRepeat : THREE.LoopOnce;
+        };
+    }
+    const animSpeed = document.getElementById('dAnimSpeed');
+    if (animSpeed) {
+        animSpeed.oninput = e => {
+            const v = parseFloat(e.target.value) || 1;
+            o.animSpeed = v;
+            if (o.currentAction) o.currentAction.timeScale = v;
+        };
+    }
+
+    const sndFile = document.getElementById('dSoundFile');
+    document.getElementById('dSoundBtn').onclick = () => sndFile.click();
+    sndFile.onchange = async e => {
+        const f = e.target.files[0]; if (!f) return;
+        try {
+            const snd = await AssetManager.loadAudioFile(f);
+            o.sound = snd.audio;
+            log('🔊 Sound loaded: ' + f.name);
+        } catch (err) { log('! Sound failed: ' + err.message); }
+    };
+    document.getElementById('dSoundPlay').onclick = () => {
+        if (o.sound) { o.sound.currentTime = 0; o.sound.play(); }
+        else log('! No sound loaded');
+    };
+
     document.getElementById('dScript').oninput = e => { o.script = e.target.value; };
     document.getElementById('dDelete').onclick = () => deleteObject(o.id);
+}
+
+function renderAnimControls(o) {
+    let html = '<div class="field"><label>Animation Clip</label><select id="dAnimClip">';
+    o.actions.forEach((_, i) => { html += `<option value="${i}">Clip ${i + 1}</option>`; });
+    html += '</select></div>';
+    html += `<div class="field"><label class="check-row"><input type="checkbox" id="dAnimLoop" ${o.animLoop ? 'checked' : ''}/> Loop</label></div>`;
+    html += `<div class="field"><label>Speed (${o.animSpeed}x)</label><input id="dAnimSpeed" type="range" min="0.1" max="3" step="0.1" value="${o.animSpeed}"/></div>`;
+    return html;
 }
 
 function deleteObject(id) {
@@ -280,16 +420,12 @@ function toggleDayNight() {
         btn.textContent = '☀️ Day';
         scene.background.set(0x87ceeb);
         scene.fog.color.set(0x87ceeb);
-        sunLight.intensity = 2.2;
-        moonLight.intensity = 0;
-        hemiLight.intensity = 0.9;
+        sunLight.intensity = 2.2; moonLight.intensity = 0; hemiLight.intensity = 0.9;
     } else {
         btn.textContent = '🌙 Night';
         scene.background.set(0x0a0a1a);
         scene.fog.color.set(0x0a0a1a);
-        sunLight.intensity = 0.1;
-        moonLight.intensity = 1.2;
-        hemiLight.intensity = 0.25;
+        sunLight.intensity = 0.1; moonLight.intensity = 1.2; hemiLight.intensity = 0.25;
     }
     log('🌗 ' + (state.isDay ? 'Day' : 'Night') + ' mode');
 }
@@ -357,14 +493,16 @@ function bindInventory() {
             refreshInventory();
         };
     });
-    document.getElementById('invSearch').oninput = () => refreshInventory();
+    const s = document.getElementById('invSearch');
+    if (s) s.oninput = () => refreshInventory();
 }
 
 function refreshInventory() {
     const list = document.getElementById('inventoryList');
     if (!list) return;
     list.innerHTML = '';
-    const q = (document.getElementById('invSearch').value || '').toLowerCase();
+    const s = document.getElementById('invSearch');
+    const q = (s ? s.value : '').toLowerCase();
     const items = INVENTORY[state.inventoryTab] || [];
     items.filter(it => !q || it.name.toLowerCase().includes(q)).forEach(item => {
         const li = document.createElement('li');
@@ -380,7 +518,7 @@ function spawnFromInventory(item) {
 }
 
 // ============================================================
-// SPAWN OBJECTS (procedural geometry)
+// SPAWN OBJECTS
 // ============================================================
 function spawnObject(type, name) {
     let mesh;
@@ -447,7 +585,6 @@ function spawnObject(type, name) {
         mesh.receiveShadow = true;
     }
 
-    // Random offset position around origin
     mesh.position.x += (Math.random() - 0.5) * 6;
     mesh.position.z += (Math.random() - 0.5) * 6;
 
@@ -504,8 +641,10 @@ function bindCommandBar() {
     const bar = document.getElementById('commandBar');
     const input = document.getElementById('commandInput');
     const suggestions = document.getElementById('commandSuggestions');
+    const btn = document.getElementById('btnCommand');
+    if (!btn) return;
 
-    document.getElementById('btnCommand').onclick = () => {
+    btn.onclick = () => {
         bar.hidden = !bar.hidden;
         if (!bar.hidden) input.focus();
     };
@@ -531,21 +670,25 @@ function bindCommandBar() {
 function runCommand(text) {
     const name = text.toLowerCase().trim();
     const cmd = COMMANDS.find(c => c.name === name);
-    if (cmd) { cmd.run(); log('> ' + name); }
-    else if (name.startsWith('color ')) {
+    if (cmd) {
+        cmd.run();
+        log('> ' + name);
+    } else if (name.startsWith('color ')) {
         const c = new THREE.Color(name.slice(6));
         const o = state.objects.find(x => x.id === state.selectedId);
         if (o && o.three.material) o.three.material.color = c;
     } else if (name.startsWith('add ')) {
         spawnObject('box', name.slice(4));
-    } else log('! unknown command: ' + name);
+    } else {
+        log('! unknown command: ' + name);
+    }
 
     const bar = document.getElementById('commandBar');
     const input = document.getElementById('commandInput');
     const suggestions = document.getElementById('commandSuggestions');
-    input.value = '';
-    suggestions.innerHTML = '';
-    bar.hidden = true;
+    if (input) input.value = '';
+    if (suggestions) suggestions.innerHTML = '';
+    if (bar) bar.hidden = true;
 }
 
 // ============================================================
@@ -564,7 +707,7 @@ function serializeScene() {
                 position: o.three.position.toArray(),
                 rotation: [o.three.rotation.x, o.three.rotation.y, o.three.rotation.z],
                 scale: o.three.scale.toArray(),
-                color: o.three.material?.color?.getHex?.() ?? 0xffffff,
+                color: (o.three.material && o.three.material.color) ? o.three.material.color.getHex() : 0xffffff,
                 script: o.script || ''
             }))
     };
@@ -580,7 +723,9 @@ async function autosave() {
     try {
         await saveCurrentProject(false);
         log('💾 Auto-saved');
-    } catch (e) { console.warn(e); }
+    } catch (e) {
+        console.warn(e);
+    }
 }
 
 function loadSceneData(data) {
@@ -593,7 +738,7 @@ function loadSceneData(data) {
                 if (o.position) obj.three.position.fromArray(o.position);
                 if (o.rotation) obj.three.rotation.set(o.rotation[0], o.rotation[1], o.rotation[2]);
                 if (o.scale) obj.three.scale.fromArray(o.scale);
-                if (o.color !== undefined && obj.three.material?.color) {
+                if (o.color !== undefined && obj.three.material && obj.three.material.color) {
                     obj.three.material.color.setHex(o.color);
                 }
                 if (o.script) obj.script = o.script;
@@ -607,22 +752,31 @@ function loadSceneData(data) {
 async function openProjectsModal() {
     const modal = document.getElementById('projectsModal');
     const list = document.getElementById('projectsList');
+    if (!modal || !list) return;
     list.innerHTML = '';
+
     const projs = await SaveSystem.listProjects();
     projs.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+
+    if (projs.length === 0) {
+        list.innerHTML = '<li style="color:#888; cursor:default;">No saved projects yet</li>';
+    }
+
     projs.forEach(p => {
         const li = document.createElement('li');
         const dt = p.updatedAt ? new Date(p.updatedAt).toLocaleString() : 'Unknown';
         li.innerHTML = `<div>
-            <strong>${p.name}</strong><br/>
+            <strong>${p.name || 'Untitled'}</strong><br/>
             <span class="proj-meta">${dt}</span>
         </div>
         <button class="proj-del" type="button">🗑</button>`;
+
         li.querySelector('.proj-del').onclick = async (e) => {
             e.stopPropagation();
             await SaveSystem.deleteProject(p.id);
             openProjectsModal();
         };
+
         li.onclick = async () => {
             modal.hidden = true;
             state.projectId = p.id;
@@ -633,8 +787,10 @@ async function openProjectsModal() {
         };
         list.appendChild(li);
     });
+
     modal.hidden = false;
-    document.getElementById('projectsCloseBtn').onclick = () => { modal.hidden = true; };
+    const closeBtn = document.getElementById('projectsCloseBtn');
+    if (closeBtn) closeBtn.onclick = () => { modal.hidden = true; };
 }
 
 function clearSceneObjects() {
@@ -651,62 +807,91 @@ function clearSceneObjects() {
 // IMPORT / EXPORT
 // ============================================================
 function bindImportExport() {
-    document.getElementById('btnExport').onclick = () => {
-        const data = serializeScene();
-        SaveSystem.downloadJSON(data);
-        log('⬇ Exported JSON');
-    };
+    const btnExport = document.getElementById('btnExport');
+    const btnImport = document.getElementById('btnImport');
     const fileInput = document.getElementById('importFileInput');
-    document.getElementById('btnImport').onclick = () => fileInput.click();
-    fileInput.onchange = (e) => {
-        const f = e.target.files[0];
-        if (!f) return;
-        const reader = new FileReader();
-        reader.onload = async () => {
-            try {
-                const data = SaveSystem.importJSON(reader.result);
-                data.id = data.id || ('proj_' + Date.now());
-                await SaveSystem.saveProject(data);
-                state.projectId = data.id;
-                state.projectName = data.name;
-                clearSceneObjects();
-                loadSceneData(data);
-                log('⬆ Imported: ' + data.name);
-            } catch (err) {
-                log('! Import failed: ' + err.message);
-            }
+
+    if (btnExport) {
+        btnExport.onclick = () => {
+            const data = serializeScene();
+            SaveSystem.downloadJSON(data);
+            log('⬇ Exported JSON');
         };
-        reader.readAsText(f);
-        fileInput.value = '';
-    };
+    }
+
+    if (btnImport && fileInput) {
+        btnImport.onclick = () => fileInput.click();
+        fileInput.onchange = (e) => {
+            const f = e.target.files[0];
+            if (!f) return;
+            const reader = new FileReader();
+            reader.onload = async () => {
+                try {
+                    const data = SaveSystem.importJSON(reader.result);
+                    data.id = data.id || ('proj_' + Date.now());
+                    await SaveSystem.saveProject(data);
+                    state.projectId = data.id;
+                    state.projectName = data.name;
+                    clearSceneObjects();
+                    loadSceneData(data);
+                    log('⬆ Imported: ' + data.name);
+                } catch (err) {
+                    log('! Import failed: ' + err.message);
+                }
+            };
+            reader.readAsText(f);
+            fileInput.value = '';
+        };
+    }
 }
 
 // ============================================================
-// ANIMATION LOOP
+// ANIMATION LOOP & FREE CAMERA
 // ============================================================
 let lastFpsT = performance.now();
 let fpsFrames = 0;
 
+function updatePlayCamera(dt) {
+    if (!state.isPlaying) return;
+    const speed = 8 * dt;
+    const forward = new THREE.Vector3(0, 0, -1).applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
+    const right = new THREE.Vector3(1, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
+
+    if (keys['KeyW']) playCamera.position.addScaledVector(forward, speed);
+    if (keys['KeyS']) playCamera.position.addScaledVector(forward, -speed);
+    if (keys['KeyA']) playCamera.position.addScaledVector(right, -speed);
+    if (keys['KeyD']) playCamera.position.addScaledVector(right, speed);
+    if (keys['Space']) playCamera.position.y += speed;
+    if (keys['ShiftLeft']) playCamera.position.y -= speed;
+
+    playCamera.rotation.set(pitch, yaw, 0, 'YXZ');
+}
+
 function animate() {
     requestAnimationFrame(animate);
-
     const dt = clock.getDelta();
 
     // Run object scripts
     state.objects.forEach(o => {
         if (o.script && o.script.trim()) {
             try {
-                // eslint-disable-next-line no-new-func
                 const fn = new Function('object', 'dt', o.script);
                 fn(o.three, dt);
-            } catch (e) {
-                // silent per-frame error
-            }
+            } catch (e) { /* silent */ }
+        }
+        // Update animation mixer if exists
+        if (o.mixer) {
+            o.mixer.update(dt * (o.animSpeed || 1));
         }
     });
 
-    orbit.update();
-    renderer.render(scene, camera);
+    if (state.isPlaying) {
+        updatePlayCamera(dt);
+        renderer.render(scene, playCamera);
+    } else {
+        orbit.update();
+        renderer.render(scene, camera);
+    }
 
     // FPS counter
     fpsFrames++;
