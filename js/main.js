@@ -402,15 +402,23 @@ function deleteObject(id) {
 }
 
 // ============================================================
-// TOOLBAR
+// TOOLBAR (UPDATED — modal conflict fixed)
 // ============================================================
 function bindToolbar() {
     document.getElementById('btnPlay').onclick = () => { state.isPlaying = true; log('▶ Playing'); };
     document.getElementById('btnStop').onclick = () => { state.isPlaying = false; log('■ Stopped'); };
     document.getElementById('btnSave').onclick = () => saveCurrentProject(true);
     document.getElementById('btnDayNight').onclick = toggleDayNight;
-    document.getElementById('btnAdd').onclick = () => document.getElementById('addModal').hidden = false;
-    document.getElementById('btnProjects').onclick = openProjectsModal;
+
+    document.getElementById('btnAdd').onclick = () => {
+        document.getElementById('projectsModal').hidden = true;
+        document.getElementById('addModal').hidden = false;
+    };
+
+    document.getElementById('btnProjects').onclick = () => {
+        document.getElementById('addModal').hidden = true;
+        openProjectsModal();
+    };
 }
 
 function toggleDayNight() {
@@ -430,7 +438,9 @@ function toggleDayNight() {
     log('🌗 ' + (state.isDay ? 'Day' : 'Night') + ' mode');
 }
 
-// ============================================================
+// ============ END OF PART 1 — Bolo "Part 2" ============
+
+ // ============================================================
 // INVENTORY
 // ============================================================
 const INVENTORY = {
@@ -595,7 +605,7 @@ function spawnObject(type, name) {
 }
 
 // ============================================================
-// ADD MODAL
+// ADD MODAL (UPDATED — proper close)
 // ============================================================
 function bindAddModal() {
     const modal = document.getElementById('addModal');
@@ -728,6 +738,11 @@ async function autosave() {
     }
 }
 
+// ============ END OF PART 2 — Bolo "Part 3" ============
+
+// ============================================================
+// LOAD SCENE / PROJECT MODAL
+// ============================================================
 function loadSceneData(data) {
     if (!data.objects) return;
     data.objects.forEach(o => {
