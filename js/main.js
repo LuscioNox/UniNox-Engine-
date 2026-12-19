@@ -46,7 +46,7 @@ document.getElementById('loadLastBtn').onclick = async () => {
 document.getElementById('openProjectsBtn').onclick = async () => {
     appEl.hidden = false;
     nameGate.style.display = 'none';
-    await initEngineOnly();
+    await initEngine(null);
     await openProjectsModal();
 };
 
@@ -59,13 +59,6 @@ function enterEditor(savedProject) {
 // ============================================================
 // ENGINE INIT
 // ============================================================
-let engineInited = false;
-async function initEngineOnly() {
-    if (engineInited) return;
-    engineInited = true;
-    await initEngine(null);
-}
-
 async function initEngine(savedProject) {
     const canvas = document.getElementById('gameCanvas');
 
@@ -105,7 +98,7 @@ async function initEngine(savedProject) {
     moonLight.position.set(-30, 50, -20);
     scene.add(moonLight);
 
-    // Base land
+    // Base Land
     const ground = new THREE.Mesh(
         new THREE.PlaneGeometry(400, 400),
         new THREE.MeshStandardMaterial({ color: 0x3a4a3a, roughness: 1 })
@@ -127,11 +120,12 @@ async function initEngine(savedProject) {
     bindInventory();
     bindAddModal();
     bindImportExport();
+    bindCommandBar();
 
     refreshHierarchy();
     refreshInventory();
 
-    if (savedProject && savedProject.objects) {
+    if (savedProject && savedProject.objects && savedProject.objects.length > 0) {
         loadSceneData(savedProject);
     }
 
@@ -188,7 +182,7 @@ function typeIcon(t) {
 }
 
 // ============================================================
-// SELECT + DETAILS
+// SELECT + DETAILS PANEL
 // ============================================================
 function selectObject(id) {
     state.selectedId = id;
@@ -315,19 +309,26 @@ const INVENTORY = {
         { name: 'Big House', type: 'house', icon: '🏠' },
         { name: 'Villa', type: 'house', icon: '🏡' },
         { name: 'Bungalow', type: 'house', icon: '🏘️' },
-        { name: 'Slum House', type: 'house', icon: '🏚️' }
+        { name: 'Slum House', type: 'house', icon: '🏚️' },
+        { name: 'Haveli', type: 'house', icon: '🏛️' },
+        { name: 'Row House', type: 'house', icon: '🏠' },
+        { name: 'Duplex', type: 'house', icon: '🏠' }
     ],
     buildings: [
         { name: 'Office Tower', type: 'building', icon: '🏢' },
         { name: 'Mall', type: 'building', icon: '🏬' },
         { name: 'Hospital', type: 'building', icon: '🏥' },
         { name: 'School', type: 'building', icon: '🏫' },
-        { name: 'Hotel', type: 'building', icon: '🏨' }
+        { name: 'Hotel', type: 'building', icon: '🏨' },
+        { name: 'Cinema', type: 'building', icon: '🎬' },
+        { name: 'Market', type: 'building', icon: '🏪' },
+        { name: 'Temple', type: 'building', icon: '🛕' },
+        { name: 'Bank', type: 'building', icon: '🏦' }
     ],
     roads: [
         { name: 'Road Straight', type: 'road', icon: '🛣️' },
         { name: 'Highway', type: 'road', icon: '🛤️' },
-        { name: 'Zebra Crossing', type: 'road', icon: '🛣️' }
+        { name: 'Zebra Crossing', type: 'road', icon: '🦓' }
     ],
     nature: [
         { name: 'Tree', type: 'tree', icon: '🌳' },
@@ -418,4 +419,315 @@ function spawnObject(type, name) {
         g.add(tower);
         mesh = g;
     } else if (type === 'tree') {
-        const g = new THREE.Group
+        const g = new THREE.Group();
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.25, 1.5, 8), new THREE.MeshStandardMaterial({ color: 0x6a4422 }));
+        trunk.position.y = 0.75; trunk.castShadow = true;
+        const leaves = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 10), new THREE.MeshStandardMaterial({ color: 0x33aa44 }));
+        leaves.position.y = 2.2; leaves.castShadow = true;
+        g.add(trunk, leaves);
+        mesh = g;
+    } else if (type === 'car') {
+        const g = new THREE.Group();
+        const body = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.7, 4), new THREE.MeshStandardMaterial({ color: 0xcc3333 }));
+        body.position.y = 0.55; body.castShadow = true;
+        const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.6, 2), new THREE.MeshStandardMaterial({ color: 0x222222 }));
+        cabin.position.y = 1.15; cabin.castShadow = true;
+        g.add(body, cabin);
+        mesh = g;
+    } else if (type === 'light') {
+        mesh = new THREE.PointLight(0xffffff, 3, 20);
+        mesh.position.set(0, 3, 0);
+    } else {
+        mesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), mat);
+        mesh.position.y = 0.5;
+    }
+
+    if (mesh.isMesh) {
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+    }
+
+    // Random offset position around origin
+    mesh.position.x += (Math.random() - 0.5) * 6;
+    mesh.position.z += (Math.random() - 0.5) * 6;
+
+    const id = registerObject(name || (type + '_' + state.nextId), mesh, type);
+    refreshHierarchy();
+    log('✨ Spawned: ' + (name || type));
+    return id;
+}
+
+// ============================================================
+// ADD MODAL
+// ============================================================
+function bindAddModal() {
+    const modal = document.getElementById('addModal');
+    document.getElementById('modalCancelBtn').onclick = () => { modal.hidden = true; };
+    document.getElementById('modalCreateBtn').onclick = () => {
+        const name = document.getElementById('newObjName').value.trim() || ('Object_' + state.nextId);
+        const type = document.getElementById('newObjType').value;
+        const code = document.getElementById('newObjCode').value.trim();
+        const id = spawnObject(type, name);
+        if (id && code) {
+            const o = state.objects.find(x => x.id === id);
+            if (o) o.script = code;
+        }
+        modal.hidden = true;
+        document.getElementById('newObjName').value = '';
+        document.getElementById('newObjCode').value = '';
+        if (id) selectObject(id);
+    };
+}
+
+// ============================================================
+// COMMAND BAR
+// ============================================================
+const COMMANDS = [
+    { name: 'cube', run: () => spawnObject('box', 'Cube_' + state.nextId) },
+    { name: 'sphere', run: () => spawnObject('sphere', 'Sphere_' + state.nextId) },
+    { name: 'cylinder', run: () => spawnObject('cylinder', 'Cylinder_' + state.nextId) },
+    { name: 'plane', run: () => spawnObject('plane', 'Plane_' + state.nextId) },
+    { name: 'road', run: () => spawnObject('road', 'Road_' + state.nextId) },
+    { name: 'mountain', run: () => spawnObject('mountain', 'Mountain_' + state.nextId) },
+    { name: 'house', run: () => spawnObject('house', 'House_' + state.nextId) },
+    { name: 'building', run: () => spawnObject('building', 'Building_' + state.nextId) },
+    { name: 'tree', run: () => spawnObject('tree', 'Tree_' + state.nextId) },
+    { name: 'car', run: () => spawnObject('car', 'Car_' + state.nextId) },
+    { name: 'light', run: () => spawnObject('light', 'Light_' + state.nextId) },
+    { name: 'delete', run: () => { if (state.selectedId) deleteObject(state.selectedId); } },
+    { name: 'save', run: () => saveCurrentProject(true) },
+    { name: 'day', run: () => { if (!state.isDay) toggleDayNight(); } },
+    { name: 'night', run: () => { if (state.isDay) toggleDayNight(); } }
+];
+
+function bindCommandBar() {
+    const bar = document.getElementById('commandBar');
+    const input = document.getElementById('commandInput');
+    const suggestions = document.getElementById('commandSuggestions');
+
+    document.getElementById('btnCommand').onclick = () => {
+        bar.hidden = !bar.hidden;
+        if (!bar.hidden) input.focus();
+    };
+
+    input.oninput = () => {
+        const q = input.value.toLowerCase().trim();
+        suggestions.innerHTML = '';
+        if (!q) return;
+        COMMANDS.filter(c => c.name.includes(q)).forEach(c => {
+            const li = document.createElement('li');
+            li.textContent = c.name;
+            li.onclick = () => runCommand(c.name);
+            suggestions.appendChild(li);
+        });
+    };
+
+    input.onkeydown = e => {
+        if (e.key === 'Enter') runCommand(input.value);
+        if (e.key === 'Escape') bar.hidden = true;
+    };
+}
+
+function runCommand(text) {
+    const name = text.toLowerCase().trim();
+    const cmd = COMMANDS.find(c => c.name === name);
+    if (cmd) { cmd.run(); log('> ' + name); }
+    else if (name.startsWith('color ')) {
+        const c = new THREE.Color(name.slice(6));
+        const o = state.objects.find(x => x.id === state.selectedId);
+        if (o && o.three.material) o.three.material.color = c;
+    } else if (name.startsWith('add ')) {
+        spawnObject('box', name.slice(4));
+    } else log('! unknown command: ' + name);
+
+    const bar = document.getElementById('commandBar');
+    const input = document.getElementById('commandInput');
+    const suggestions = document.getElementById('commandSuggestions');
+    input.value = '';
+    suggestions.innerHTML = '';
+    bar.hidden = true;
+}
+
+// ============================================================
+// SAVE / LOAD / PROJECTS
+// ============================================================
+function serializeScene() {
+    return {
+        id: state.projectId,
+        name: state.projectName,
+        nextId: state.nextId,
+        objects: state.objects
+            .filter(o => o.type !== 'land')
+            .map(o => ({
+                name: o.name,
+                type: o.type,
+                position: o.three.position.toArray(),
+                rotation: [o.three.rotation.x, o.three.rotation.y, o.three.rotation.z],
+                scale: o.three.scale.toArray(),
+                color: o.three.material?.color?.getHex?.() ?? 0xffffff,
+                script: o.script || ''
+            }))
+    };
+}
+
+async function saveCurrentProject(showLog = false) {
+    const data = serializeScene();
+    await SaveSystem.saveProject(data);
+    if (showLog) log('💾 Saved: ' + state.projectName);
+}
+
+async function autosave() {
+    try {
+        await saveCurrentProject(false);
+        log('💾 Auto-saved');
+    } catch (e) { console.warn(e); }
+}
+
+function loadSceneData(data) {
+    if (!data.objects) return;
+    data.objects.forEach(o => {
+        const id = spawnObject(o.type, o.name);
+        if (id) {
+            const obj = state.objects.find(x => x.id === id);
+            if (obj) {
+                if (o.position) obj.three.position.fromArray(o.position);
+                if (o.rotation) obj.three.rotation.set(o.rotation[0], o.rotation[1], o.rotation[2]);
+                if (o.scale) obj.three.scale.fromArray(o.scale);
+                if (o.color !== undefined && obj.three.material?.color) {
+                    obj.three.material.color.setHex(o.color);
+                }
+                if (o.script) obj.script = o.script;
+            }
+        }
+    });
+    if (data.nextId) state.nextId = data.nextId;
+    refreshHierarchy();
+}
+
+async function openProjectsModal() {
+    const modal = document.getElementById('projectsModal');
+    const list = document.getElementById('projectsList');
+    list.innerHTML = '';
+    const projs = await SaveSystem.listProjects();
+    projs.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+    projs.forEach(p => {
+        const li = document.createElement('li');
+        const dt = p.updatedAt ? new Date(p.updatedAt).toLocaleString() : 'Unknown';
+        li.innerHTML = `<div>
+            <strong>${p.name}</strong><br/>
+            <span class="proj-meta">${dt}</span>
+        </div>
+        <button class="proj-del" type="button">🗑</button>`;
+        li.querySelector('.proj-del').onclick = async (e) => {
+            e.stopPropagation();
+            await SaveSystem.deleteProject(p.id);
+            openProjectsModal();
+        };
+        li.onclick = async () => {
+            modal.hidden = true;
+            state.projectId = p.id;
+            state.projectName = p.name;
+            clearSceneObjects();
+            loadSceneData(p);
+            log('📂 Loaded: ' + p.name);
+        };
+        list.appendChild(li);
+    });
+    modal.hidden = false;
+    document.getElementById('projectsCloseBtn').onclick = () => { modal.hidden = true; };
+}
+
+function clearSceneObjects() {
+    state.objects.forEach(o => {
+        if (o.type !== 'land') scene.remove(o.three);
+    });
+    state.objects = state.objects.filter(o => o.type === 'land');
+    state.selectedId = null;
+    refreshHierarchy();
+    document.getElementById('detailsBody').innerHTML = 'Select an object';
+}
+
+// ============================================================
+// IMPORT / EXPORT
+// ============================================================
+function bindImportExport() {
+    document.getElementById('btnExport').onclick = () => {
+        const data = serializeScene();
+        SaveSystem.downloadJSON(data);
+        log('⬇ Exported JSON');
+    };
+    const fileInput = document.getElementById('importFileInput');
+    document.getElementById('btnImport').onclick = () => fileInput.click();
+    fileInput.onchange = (e) => {
+        const f = e.target.files[0];
+        if (!f) return;
+        const reader = new FileReader();
+        reader.onload = async () => {
+            try {
+                const data = SaveSystem.importJSON(reader.result);
+                data.id = data.id || ('proj_' + Date.now());
+                await SaveSystem.saveProject(data);
+                state.projectId = data.id;
+                state.projectName = data.name;
+                clearSceneObjects();
+                loadSceneData(data);
+                log('⬆ Imported: ' + data.name);
+            } catch (err) {
+                log('! Import failed: ' + err.message);
+            }
+        };
+        reader.readAsText(f);
+        fileInput.value = '';
+    };
+}
+
+// ============================================================
+// ANIMATION LOOP
+// ============================================================
+let lastFpsT = performance.now();
+let fpsFrames = 0;
+
+function animate() {
+    requestAnimationFrame(animate);
+
+    const dt = clock.getDelta();
+
+    // Run object scripts
+    state.objects.forEach(o => {
+        if (o.script && o.script.trim()) {
+            try {
+                // eslint-disable-next-line no-new-func
+                const fn = new Function('object', 'dt', o.script);
+                fn(o.three, dt);
+            } catch (e) {
+                // silent per-frame error
+            }
+        }
+    });
+
+    orbit.update();
+    renderer.render(scene, camera);
+
+    // FPS counter
+    fpsFrames++;
+    const now = performance.now();
+    if (now - lastFpsT > 500) {
+        state.fps = Math.round((fpsFrames * 1000) / (now - lastFpsT));
+        const fpsEl = document.getElementById('fpsCounter');
+        if (fpsEl) fpsEl.textContent = state.fps + ' FPS';
+        fpsFrames = 0;
+        lastFpsT = now;
+    }
+}
+
+// ============================================================
+// LOG
+// ============================================================
+function log(msg) {
+    const el = document.getElementById('consoleLog');
+    if (!el) return;
+    const line = document.createElement('div');
+    line.textContent = '[' + new Date().toLocaleTimeString() + '] ' + msg;
+    el.appendChild(line);
+    el.scrollTop = el.scrollHeight;
+}
