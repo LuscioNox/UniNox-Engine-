@@ -26,7 +26,7 @@
             <h1>UniNox Engine</h1>
             <p>Enter project name</p>
             <input id="projectNameInput" type="text" placeholder="Nox game" maxlength="40">
-            <div style="margin-top:10px; display:flex; gap:8px; justify-content:center;">
+            <div style="margin-top:10px; display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
                 <button id="startProjectBtn" type="button">Create New</button>
                 <button id="loadLastBtn" type="button" class="secondary-btn">Load Last</button>
             </div>
@@ -36,20 +36,24 @@
 
     <!-- ========== EDITOR ========== -->
     <div id="app" hidden>
+
+        <!-- TOP TOOLBAR -->
         <header id="toolbar">
             <span class="brand">UniNox</span>
-            <button id="btnPlay" type="button">▶ Play</button>
-            <button id="btnStop" type="button">■ Stop</button>
-            <button id="btnSave" type="button">💾 Save</button>
-            <button id="btnDayNight" type="button">☀️ Day</button>
-            <button id="btnAdd" type="button" class="add-btn">➕ Add</button>
-            <button id="btnProjects" type="button">📂 Projects</button>
-            <button id="btnExport" type="button">⬇ Export</button>
-            <button id="btnImport" type="button">⬆ Import</button>
+            <button id="btnPlay" type="button" title="Play">▶ Play</button>
+            <button id="btnStop" type="button" title="Stop">■ Stop</button>
+            <button id="btnSave" type="button" title="Save Project">💾 Save</button>
+            <button id="btnDayNight" type="button" title="Day/Night">☀️ Day</button>
+            <button id="btnAdd" type="button" class="add-btn" title="Add Object">➕ Add</button>
+            <button id="btnProjects" type="button" title="Projects">📂 Projects</button>
+            <button id="btnExport" type="button" title="Export JSON">⬇ Export</button>
+            <button id="btnImport" type="button" title="Import JSON">⬆ Import</button>
+            <button id="btnCommand" type="button" title="Search">🔍 Search</button>
             <span class="spacer"></span>
             <span id="fpsCounter" class="fps">60 FPS</span>
         </header>
 
+        <!-- LEFT SIDEBAR -->
         <aside id="leftSidebar">
             <div class="panel-section">
                 <div class="panel-header">
@@ -68,22 +72,26 @@
                 </div>
                 <ul id="inventoryList" class="inventory-list"></ul>
             </div>
+
             <div class="panel-section">
                 <div class="panel-header"><h3>🌳 Hierarchy</h3></div>
                 <ul id="hierarchyList" class="hierarchy-list"></ul>
             </div>
         </aside>
 
+        <!-- CENTER VIEWPORT -->
         <main id="viewport">
             <canvas id="gameCanvas"></canvas>
             <div id="viewportHint" class="viewport-hint">Drag = Orbit · Scroll = Zoom · Right-drag = Pan</div>
         </main>
 
+        <!-- RIGHT DETAILS -->
         <aside id="details">
             <h3>📝 Details</h3>
             <div id="detailsBody">Select an object</div>
         </aside>
 
+        <!-- BOTTOM CONSOLE -->
         <footer id="consoleBar">
             <div id="consoleLog"></div>
         </footer>
@@ -108,7 +116,7 @@
                     <option value="car">Car</option>
                     <option value="light">Light</option>
                 </select>
-                <label>Custom JS Code (optional)</label>
+                <label>Or Custom JS Code (optional)</label>
                 <textarea id="newObjCode" rows="3" placeholder="// object.rotation.y += dt;"></textarea>
                 <div class="modal-actions">
                     <button id="modalCreateBtn" class="primary-btn" type="button">Generate</button>
@@ -126,6 +134,12 @@
                     <button id="projectsCloseBtn" type="button">Close</button>
                 </div>
             </div>
+        </div>
+
+        <!-- COMMAND BAR -->
+        <div id="commandBar" class="command-bar" hidden>
+            <input id="commandInput" placeholder="Type: cube, sphere, light, delete, blue line..."/>
+            <ul id="commandSuggestions"></ul>
         </div>
 
         <!-- IMPORT FILE INPUT (hidden) -->
