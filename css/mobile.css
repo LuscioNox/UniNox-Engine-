@@ -1,10 +1,86 @@
-@media (max-width: 800px) {
-    #app { grid-template-columns: 150px 1fr; grid-template-rows: 48px 1fr 100px; }
-    #details { display: none; } /* Hide details on small screens for now */
-    #hierarchy { grid-column: 1; }
-    #viewport { grid-column: 2; }
+/* ============================================================
+   UniNox Engine 2.0 — Mobile Touch Polish & Safe Area
+   ============================================================ */
+
+/* Smooth touch scrolling in panels */
+.inventory-list,
+.hierarchy-list,
+.dp-content,
+.projects-list,
+#consoleLog {
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    scrollbar-color: #2f2f4a transparent;
 }
-@media (orientation: portrait) {
-    #app { display: none; }
-    body::after { content: "Please rotate your phone to landscape"; position: fixed; inset: 0; background: #000; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; z-index: 9999; }
+.inventory-list::-webkit-scrollbar,
+.hierarchy-list::-webkit-scrollbar,
+.dp-content::-webkit-scrollbar,
+.projects-list::-webkit-scrollbar,
+#consoleLog::-webkit-scrollbar {
+    width: 4px;
+}
+.inventory-list::-webkit-scrollbar-thumb,
+.hierarchy-list::-webkit-scrollbar-thumb,
+.dp-content::-webkit-scrollbar-thumb,
+.projects-list::-webkit-scrollbar-thumb,
+#consoleLog::-webkit-scrollbar-thumb {
+    background: #2f2f4a;
+    border-radius: 2px;
+}
+
+/* Prevent accidental text selection on touch buttons */
+#toolbar button,
+.inv-tab,
+.dp-tab,
+.dp-btn,
+.bp-btn,
+.mc-btn,
+.mc-action-btn,
+.mc-dpad-btn,
+.mc-top-btn,
+.hb-slot,
+.modal-actions button {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* Safe area (notch / gesture bar) */
+#toolbar {
+    padding-left: max(10px, env(safe-area-inset-left));
+    padding-right: max(10px, env(safe-area-inset-right));
+}
+.mc-dpad {
+    left: max(14px, env(safe-area-inset-left));
+}
+.mc-actions {
+    right: max(14px, env(safe-area-inset-right));
+}
+.mc-hotbar {
+    bottom: max(8px, env(safe-area-inset-bottom));
+}
+
+/* Coarse pointer devices: slightly bigger touch targets */
+@media (pointer: coarse) {
+    .inv-tab, .dp-tab { min-height: 26px; }
+    .mc-action-btn { min-width: 48px; min-height: 48px; }
+    .mc-dpad-btn { min-width: 38px; min-height: 38px; }
+    .hb-slot { min-width: 40px; min-height: 40px; }
+}
+
+/* Extra small phones */
+@media (max-height: 420px) {
+    #app {
+        grid-template-rows: 36px 1fr 54px;
+    }
+    .mc-dpad { bottom: 50px; }
+    .mc-actions { bottom: 50px; }
+    .mc-hotbar { bottom: 4px; }
+    .mc-topbar { top: 4px; }
+}
+
+/* Fix: hidden attribute ko force hide karne ke liye */
+[hidden] {
+    display: none !important;
 }
