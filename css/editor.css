@@ -266,3 +266,8 @@
         z-index: 9999;
     }
 }
+
+/* Fix: hidden attribute ko force hide karne ke liye */
+[hidden] {
+    display: none !important;
+}
